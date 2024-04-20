@@ -107,23 +107,20 @@ where
 async fn main() {
     let state = Arc::new(Mutex::new(None::<Status>));
 
-    // let periodic_state = Arc::clone(&state);
-    // let periodic_refresh = every(5).minutes().perform(|| async {
-    //     log::info!("Periodic data fetch");
-    //     let mut lock = periodic_state.lock().unwrap();
-    //     if let Ok(status) = get_status_from_device() {
-    //         *lock = Some(status.clone());
-    //     }
-    // });
-    // tokio::spawn(async move {
-    //     loop {
-    //         log::info!("Periodic data fetch");
-    //         let mut lock = periodic_state.lock().unwrap();
-    //         if let Ok(status) = get_status_from_device() {
-    //             *lock = Some(status.clone());
-    //         }
-    //     }
-    // });
+    let periodic_state = Arc::clone(&state);
+    tokio::spawn(async move {
+        loop {
+            log::info!("Periodic data fetch");
+            {
+                let mut lock = periodic_state.lock().unwrap();
+                if let Ok(status) = get_status_from_device() {
+                    *lock = Some(status.clone());
+                }
+            }
+
+            tokio::time::sleep(tokio::time::Duration::from_secs(5 * 60)).await;
+        }
+    });
 
     let app = Router::new().route("/", get(handler)).with_state(state);
 
@@ -137,12 +134,15 @@ async fn handler(
     log::info!("Fetch new data");
 
     let mut lock = state.lock().unwrap();
-    let status = if let Ok(status) = get_status_from_device() {
+    let fetched_status = get_status_from_device();
+    let status = if let Ok(status) = fetched_status {
         *lock = Some(status.clone());
 
         status
     } else {
-        lock.clone().context("No device state yet fetched")?
+        lock.clone()
+            .context(fetched_status.unwrap_err())
+            .context("Device state not yet fetched")?
     };
 
     Ok(Html(format!(
@@ -177,7 +177,7 @@ async fn handler(
 
 fn get_status_from_device() -> anyhow::Result<Status> {
     let data = read_device().context("Could not retrieve device data")?;
-    let data_string = std::str::from_utf8(&data).unwrap();
+    let data_string = std::str::from_utf8(&data)?;
 
     let status_map = StatusTag::iter()
         .zip(data_string.split('\t'))
