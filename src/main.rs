@@ -1,11 +1,15 @@
-use std::collections::HashMap;
-
 use anyhow::Context;
 use axum::{
+    extract::State,
     http::StatusCode,
     response::{Html, IntoResponse, Response},
     routing::get,
     Router,
+};
+use chrono::Local;
+use std::{
+    collections::HashMap,
+    sync::{Arc, Mutex},
 };
 use strum::{EnumIter, IntoEnumIterator};
 
@@ -43,8 +47,10 @@ enum StatusTag {
     Dummy13,
 }
 
-#[derive(Debug)]
-struct Status<'a> {
+#[derive(Debug, Clone)]
+struct Status {
+    zuletzt_aktualisiert: String,
+
     // Wasser
     wassertemp: f32,
     wassertemp_min: f32,
@@ -72,8 +78,8 @@ struct Status<'a> {
 
     // Misc
     betriebstag: u32,
-    firmware: &'a str,
-    seriennummer: &'a str,
+    firmware: String,
+    seriennummer: String,
 }
 
 struct AppError(anyhow::Error);
@@ -99,49 +105,49 @@ where
 
 #[tokio::main]
 async fn main() {
-    let app = Router::new().route("/", get(handler));
+    let state = Arc::new(Mutex::new(None::<Status>));
 
-    axum::Server::bind(&"0.0.0.0:3000".parse().unwrap())
-        .serve(app.into_make_service())
-        .await
-        .unwrap();
+    // let periodic_state = Arc::clone(&state);
+    // let periodic_refresh = every(5).minutes().perform(|| async {
+    //     log::info!("Periodic data fetch");
+    //     let mut lock = periodic_state.lock().unwrap();
+    //     if let Ok(status) = get_status_from_device() {
+    //         *lock = Some(status.clone());
+    //     }
+    // });
+    // tokio::spawn(async move {
+    //     loop {
+    //         log::info!("Periodic data fetch");
+    //         let mut lock = periodic_state.lock().unwrap();
+    //         if let Ok(status) = get_status_from_device() {
+    //             *lock = Some(status.clone());
+    //         }
+    //     }
+    // });
+
+    let app = Router::new().route("/", get(handler)).with_state(state);
+
+    let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
+    axum::serve(listener, app).await.unwrap();
 }
 
-async fn handler() -> Result<Html<String>, AppError> {
+async fn handler(
+    State(state): State<Arc<Mutex<Option<Status>>>>,
+) -> Result<Html<String>, AppError> {
     log::info!("Fetch new data");
 
-    let data = read_device().context("Could not retrieve device data")?;
-    let data_string = std::str::from_utf8(&data).unwrap();
+    let mut lock = state.lock().unwrap();
+    let status = if let Ok(status) = get_status_from_device() {
+        *lock = Some(status.clone());
 
-    let status_map = StatusTag::iter()
-        .zip(data_string.split('\t'))
-        .collect::<HashMap<StatusTag, &str>>();
-
-    let status = Status {
-        wassertemp: status_map[&StatusTag::Wassertemp].parse::<f32>()? / 10.0,
-        wassertemp_min: status_map[&StatusTag::WassertempMin].parse::<f32>()? / 10.0,
-        wassertemp_max: status_map[&StatusTag::WassertempMax].parse::<f32>()? / 10.0,
-        solltemp_solar: status_map[&StatusTag::SolltempSolar].parse::<f32>()? / 10.0,
-        solltemp_netz: status_map[&StatusTag::SolltempNetz].parse::<f32>()? / 10.0,
-        solarspannung: status_map[&StatusTag::Solarspannung].parse()?,
-        solarstrom: status_map[&StatusTag::Solarstrom].parse()?,
-        solarleistung: status_map[&StatusTag::Solarleistung].parse::<f32>()? / 1000.0,
-        solarenergie_heute: status_map[&StatusTag::SolarenergieHeute].parse::<f32>()? / 1000.0,
-        solarenergie_gesamt: status_map[&StatusTag::SolarenergieGesamt].parse::<f32>()? / 1000.0,
-        netzenergie_heute: status_map[&StatusTag::NetzenergieHeute].parse::<f32>()? / 1000.0,
-        iso_messung: status_map[&StatusTag::IsoMessung].parse()?,
-        geraetetemp: status_map[&StatusTag::GeraeteTemp].parse()?,
-        status: status_map[&StatusTag::Status].parse()?,
-        dc_trenner: status_map[&StatusTag::DcTrenner].parse::<u8>()? != 0,
-        dc_relais: status_map[&StatusTag::DcRelais].parse::<u8>()? != 0,
-        ac_relais: status_map[&StatusTag::AcRelais].parse::<u8>()? != 0,
-        betriebstag: status_map[&StatusTag::Betriebstag].parse()?,
-        firmware: status_map[&StatusTag::Firmware],
-        seriennummer: status_map[&StatusTag::Seriennummer],
+        status
+    } else {
+        lock.clone().context("No device state yet fetched")?
     };
 
     Ok(Html(format!(
         include_str!("index.html"),
+        status.zuletzt_aktualisiert,
         status.wassertemp,
         status.wassertemp_min,
         status.wassertemp_max,
@@ -167,6 +173,41 @@ async fn handler() -> Result<Html<String>, AppError> {
         status.firmware,
         status.seriennummer,
     )))
+}
+
+fn get_status_from_device() -> anyhow::Result<Status> {
+    let data = read_device().context("Could not retrieve device data")?;
+    let data_string = std::str::from_utf8(&data).unwrap();
+
+    let status_map = StatusTag::iter()
+        .zip(data_string.split('\t'))
+        .collect::<HashMap<StatusTag, &str>>();
+
+    let status = Status {
+        zuletzt_aktualisiert: Local::now().to_string(),
+        wassertemp: status_map[&StatusTag::Wassertemp].parse::<f32>()? / 10.0,
+        wassertemp_min: status_map[&StatusTag::WassertempMin].parse::<f32>()? / 10.0,
+        wassertemp_max: status_map[&StatusTag::WassertempMax].parse::<f32>()? / 10.0,
+        solltemp_solar: status_map[&StatusTag::SolltempSolar].parse::<f32>()? / 10.0,
+        solltemp_netz: status_map[&StatusTag::SolltempNetz].parse::<f32>()? / 10.0,
+        solarspannung: status_map[&StatusTag::Solarspannung].parse()?,
+        solarstrom: status_map[&StatusTag::Solarstrom].parse()?,
+        solarleistung: status_map[&StatusTag::Solarleistung].parse::<f32>()? / 1000.0,
+        solarenergie_heute: status_map[&StatusTag::SolarenergieHeute].parse::<f32>()? / 1000.0,
+        solarenergie_gesamt: status_map[&StatusTag::SolarenergieGesamt].parse::<f32>()? / 1000.0,
+        netzenergie_heute: status_map[&StatusTag::NetzenergieHeute].parse::<f32>()? / 1000.0,
+        iso_messung: status_map[&StatusTag::IsoMessung].parse()?,
+        geraetetemp: status_map[&StatusTag::GeraeteTemp].parse()?,
+        status: status_map[&StatusTag::Status].parse()?,
+        dc_trenner: status_map[&StatusTag::DcTrenner].parse::<u8>()? != 0,
+        dc_relais: status_map[&StatusTag::DcRelais].parse::<u8>()? != 0,
+        ac_relais: status_map[&StatusTag::AcRelais].parse::<u8>()? != 0,
+        betriebstag: status_map[&StatusTag::Betriebstag].parse()?,
+        firmware: status_map[&StatusTag::Firmware].to_string(),
+        seriennummer: status_map[&StatusTag::Seriennummer].to_string(),
+    };
+
+    Ok(status)
 }
 
 #[cfg(not(feature = "dummy"))]

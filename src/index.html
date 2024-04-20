@@ -1,43 +1,148 @@
-<!doctype html>
-
-<html lang="de">
+<!DOCTYPE html>
+<html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/purecss@3.0.0/build/pure-min.css" integrity="sha384-X38yfunGUhNzHpBaEBsWLO+A0HDYOQi8ufWDkZ0k9e0eXz/tH3II7uKZ9msv++Ls" crossorigin="anonymous">
-
-  <title>ELWA DC Heizstab</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Key Value Display</title>
+<style>
+    body {{
+        font-family: Arial, sans-serif;
+        margin: 0;
+        padding: 0;
+        background-color: #f4f4f4;
+    }}
+    .container {{
+        max-width: 600px;
+        margin: 20px auto;
+        background-color: #fff;
+        padding: 20px;
+        border-radius: 5px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    }}
+    .section {{
+        margin-bottom: 20px;
+    }}
+    .section-title {{
+        font-size: 20px;
+        font-weight: bold;
+        margin-bottom: 10px;
+    }}
+    .key-value {{
+        margin-bottom: 10px;
+    }}
+    .key {{
+        font-weight: bold;
+    }}
+    .value {{
+        margin-left: 10px;
+    }}
+</style>
 </head>
-
 <body>
-    <h2>Wasser</h2>
-    <p>Temperatur: {} °C</p>
-    <p>Temperatur Min: {} °C</p>
-    <p>Temperatur Max: {} °C</p>
-    <p>Solltemperatur Solar: {} °C</p>
-    <p>Solltemperatur Netz: {} °C</p>
-    
-    <h2>Solar aktuell</h2>
-    <p>Spannung: {} V</p>
-    <p>Strom: {} A</p>
-    <p>Leistung: {} kW ({} W)</p>
-    
-    <h2>Historie</h2>
-    <p>Solarenergie Heute: {} kWh ({} Wh)</p>
-    <p>Solarenergie Gesamt: {} kWh ({} Wh)</p>
-    <p>Netzenergie Heute: {} kWh ({} Wh)</p>
-    
-    <h2>Zustand</h2>
-    <p>Isolationsmessung: {}</p>
-    <p>Gerätetemperatur: {} °C</p>
-    <p>Status: {}</p>
-    <p>DC Trenner: {}</p>
-    <p>DC Relais: {}</p>
-    <p>AC Relais: {}</p>
-    
-    <h2>Misc</h2>
-    <p>Betriebstag: {}</p>
-    <p>Firmware: {}</p>
-    <p>Seriennummer: {}</p>
+
+<div class="container">
+    <div class="section">
+        <div class="key-value">
+            <span class="key">Zuletzt aktualisiert:</span>
+            <span class="value">{}</span>
+        </div>
+    </div>
+    <div class="section">
+        <div class="section-title">Wasser</div>
+        <div class="key-value">
+            <span class="key">Temperatur:</span>
+            <span class="value">{} °C</span>
+        </div>
+        <div class="key-value">
+            <span class="key">Temperatur Min:</span>
+            <span class="value">{} °C</span>
+        </div>
+        <div class="key-value">
+            <span class="key">Temperatur Max:</span>
+            <span class="value">{} °C</span>
+        </div>
+        <div class="key-value">
+            <span class="key">Solltemperatur Solar:</span>
+            <span class="value">{} °C</span>
+        </div>
+        <div class="key-value">
+            <span class="key">Solltemperatur Netz:</span>
+            <span class="value">{} °C</span>
+        </div>
+    </div>
+    <div class="section">
+        <div class="section-title">Solar aktuell</div>
+        <div class="key-value">
+            <span class="key">Spannung:</span>
+            <span class="value">{} V</span>
+        </div>
+        <div class="key-value">
+            <span class="key">Strom:</span>
+            <span class="value">{} A</span>
+        </div>
+        <div class="key-value">
+            <span class="key">Leistung:</span>
+            <span class="value">{} kW ({} W)</span>
+        </div>
+    </div>
+    <div class="section">
+        <div class="section-title">Historie</div>
+        <div class="key-value">
+            <span class="key">Solarenergie Heute:</span>
+            <span class="value">{} kWh ({} Wh)</span>
+        </div>
+        <div class="key-value">
+            <span class="key">Solarenergie Gesamt:</span>
+            <span class="value">{} kWh ({} Wh)</span>
+        </div>
+        <div class="key-value">
+            <span class="key">Netzenergie Heute:</span>
+            <span class="value">{} kWh ({} Wh)</span>
+        </div>
+    </div>
+    <div class="section">
+        <div class="section-title">Zustand</div>
+        <div class="key-value">
+            <span class="key">Isolationsmessung:</span>
+            <span class="value">{}</span>
+        </div>
+        <div class="key-value">
+            <span class="key">Gerätetemperatur:</span>
+            <span class="value">{} °C</span>
+        </div>
+        <div class="key-value">
+            <span class="key">Status:</span>
+            <span class="value">{}</span>
+        </div>
+        <div class="key-value">
+            <span class="key">DC Trenner:</span>
+            <span class="value">{}</span>
+        </div>
+        <div class="key-value">
+            <span class="key">DC Relais:</span>
+            <span class="value">{}</span>
+        </div>
+        <div class="key-value">
+            <span class="key">AC Relais:</span>
+            <span class="value">{}</span>
+        </div>
+    </div>
+    <div class="section">
+        <div class="section-title">Misc</div>
+        <div class="key-value">
+            <span class="key">Betriebstag:</span>
+            <span class="value">{}</span>
+        </div>
+        <div class="key-value">
+            <span class="key">Firmware:</span>
+            <span class="value">{}</span>
+        </div>
+        <div class="key-value">
+            <span class="key">Seriennummer:</span>
+            <span class="value">{}</span>
+        </div>
+    </div>
+</div>
+
 </body>
 </html>
