@@ -3,7 +3,7 @@ use axum::{
     extract::State,
     http::StatusCode,
     response::{Html, IntoResponse, Response},
-    routing::get,
+    routing::{get, post},
     Router,
 };
 use chrono::Local;
@@ -122,13 +122,24 @@ async fn main() {
         }
     });
 
-    let app = Router::new().route("/", get(handler)).with_state(state);
+    let app = Router::new()
+        .route("/", get(fetch_handler))
+        .route("/start", post(start_handler))
+        .with_state(state);
 
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
     axum::serve(listener, app).await.unwrap();
 }
 
-async fn handler(
+async fn start_handler() -> Result<String, AppError> {
+    log::info!("Start device");
+
+    tokio::task::spawn_blocking(|| start_device()).await??;
+
+    Ok("Device started".to_string())
+}
+
+async fn fetch_handler(
     State(state): State<Arc<Mutex<Option<Status>>>>,
 ) -> Result<Html<String>, AppError> {
     log::info!("Fetch new data");
@@ -208,6 +219,18 @@ fn get_status_from_device() -> anyhow::Result<Status> {
     };
 
     Ok(status)
+}
+
+fn start_device() -> anyhow::Result<()> {
+    use std::time::Duration;
+
+    let mut port = serialport::new("/dev/ttyUSB0", 9600)
+        .timeout(Duration::from_millis(100))
+        .open()
+        .context("Could not open serial device port")?;
+
+    write!(&mut port, "ssd\r\n").context("Could not write to serial connection")?;
+    Ok(())
 }
 
 #[cfg(not(feature = "dummy"))]
