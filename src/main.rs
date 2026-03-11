@@ -127,6 +127,8 @@ async fn main() {
         .route("/start", post(start_handler))
         .with_state(state);
 
+    println!("Open the Web Interface with this URL: http://localhost:3000/");
+
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
     axum::serve(listener, app).await.unwrap();
 }
