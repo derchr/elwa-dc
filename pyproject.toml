@@ -1,0 +1,24 @@
+[project]
+name = "elwa-dc"
+version = "0.1.0"
+description = "Web interface and API for the ELWA-DC solar diverter"
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi",
+    "jinja2",
+    "pyserial",
+    "uvicorn",
+]
+
+[project.scripts]
+elwa-dc = "elwa_dc.__main__:main"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["elwa_dc*"]
+
+[tool.setuptools.package-data]
+elwa_dc = ["templates/*.html"]

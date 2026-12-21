@@ -1,0 +1,1 @@
+"""ELWA-DC web interface: serial status reader plus FastAPI daemon."""

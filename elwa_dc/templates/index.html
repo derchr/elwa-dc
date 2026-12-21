@@ -1,41 +1,41 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="de">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Key Value Display</title>
+<title>ELWA-DC</title>
 <style>
-    body {{
+    body {
         font-family: Arial, sans-serif;
         margin: 0;
         padding: 0;
         background-color: #f4f4f4;
-    }}
-    .container {{
+    }
+    .container {
         max-width: 600px;
         margin: 20px auto;
         background-color: #fff;
         padding: 20px;
         border-radius: 5px;
         box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
-    }}
-    .section {{
+    }
+    .section {
         margin-bottom: 20px;
-    }}
-    .section-title {{
+    }
+    .section-title {
         font-size: 20px;
         font-weight: bold;
         margin-bottom: 10px;
-    }}
-    .key-value {{
+    }
+    .key-value {
         margin-bottom: 10px;
-    }}
-    .key {{
+    }
+    .key {
         font-weight: bold;
-    }}
-    .value {{
+    }
+    .value {
         margin-left: 10px;
-    }}
+    }
 </style>
 </head>
 <body>
@@ -44,102 +44,102 @@
     <div class="section">
         <div class="key-value">
             <span class="key">Zuletzt aktualisiert:</span>
-            <span class="value">{}</span>
+            <span class="value">{{ status.zuletzt_aktualisiert|fmt }}</span>
         </div>
     </div>
     <div class="section">
         <div class="section-title">Wasser</div>
         <div class="key-value">
             <span class="key">Temperatur:</span>
-            <span class="value">{} °C</span>
+            <span class="value">{{ status.wassertemp|fmt }} °C</span>
         </div>
         <div class="key-value">
             <span class="key">Temperatur Min:</span>
-            <span class="value">{} °C</span>
+            <span class="value">{{ status.wassertemp_min|fmt }} °C</span>
         </div>
         <div class="key-value">
             <span class="key">Temperatur Max:</span>
-            <span class="value">{} °C</span>
+            <span class="value">{{ status.wassertemp_max|fmt }} °C</span>
         </div>
         <div class="key-value">
             <span class="key">Solltemperatur Solar:</span>
-            <span class="value">{} °C</span>
+            <span class="value">{{ status.solltemp_solar|fmt }} °C</span>
         </div>
         <div class="key-value">
             <span class="key">Solltemperatur Netz:</span>
-            <span class="value">{} °C</span>
+            <span class="value">{{ status.solltemp_netz|fmt }} °C</span>
         </div>
     </div>
     <div class="section">
         <div class="section-title">Solar aktuell</div>
         <div class="key-value">
             <span class="key">Spannung:</span>
-            <span class="value">{} V</span>
+            <span class="value">{{ status.solarspannung|fmt }} V</span>
         </div>
         <div class="key-value">
             <span class="key">Strom:</span>
-            <span class="value">{} A</span>
+            <span class="value">{{ status.solarstrom|fmt }} A</span>
         </div>
         <div class="key-value">
             <span class="key">Leistung:</span>
-            <span class="value">{} kW ({} W)</span>
+            <span class="value">{{ status.solarleistung|fmt }} kW ({{ (status.solarleistung * 1000)|fmt }} W)</span>
         </div>
     </div>
     <div class="section">
         <div class="section-title">Historie</div>
         <div class="key-value">
             <span class="key">Solarenergie Heute:</span>
-            <span class="value">{} kWh ({} Wh)</span>
+            <span class="value">{{ status.solarenergie_heute|fmt }} kWh ({{ (status.solarenergie_heute * 1000)|fmt }} Wh)</span>
         </div>
         <div class="key-value">
             <span class="key">Solarenergie Gesamt:</span>
-            <span class="value">{} kWh ({} Wh)</span>
+            <span class="value">{{ status.solarenergie_gesamt|fmt }} kWh ({{ (status.solarenergie_gesamt * 1000)|fmt }} Wh)</span>
         </div>
         <div class="key-value">
             <span class="key">Netzenergie Heute:</span>
-            <span class="value">{} kWh ({} Wh)</span>
+            <span class="value">{{ status.netzenergie_heute|fmt }} kWh ({{ (status.netzenergie_heute * 1000)|fmt }} Wh)</span>
         </div>
     </div>
     <div class="section">
         <div class="section-title">Zustand</div>
         <div class="key-value">
             <span class="key">Isolationsmessung:</span>
-            <span class="value">{}</span>
+            <span class="value">{{ status.iso_messung|fmt }}</span>
         </div>
         <div class="key-value">
             <span class="key">Gerätetemperatur:</span>
-            <span class="value">{} °C</span>
+            <span class="value">{{ status.geraetetemp|fmt }} °C</span>
         </div>
         <div class="key-value">
             <span class="key">Status:</span>
-            <span class="value">{}</span>
+            <span class="value">{{ status.status|fmt }}</span>
         </div>
         <div class="key-value">
             <span class="key">DC Trenner:</span>
-            <span class="value">{}</span>
+            <span class="value">{{ status.dc_trenner|fmt }}</span>
         </div>
         <div class="key-value">
             <span class="key">DC Relais:</span>
-            <span class="value">{}</span>
+            <span class="value">{{ status.dc_relais|fmt }}</span>
         </div>
         <div class="key-value">
             <span class="key">AC Relais:</span>
-            <span class="value">{}</span>
+            <span class="value">{{ status.ac_relais|fmt }}</span>
         </div>
     </div>
     <div class="section">
         <div class="section-title">Misc</div>
         <div class="key-value">
             <span class="key">Betriebstag:</span>
-            <span class="value">{}</span>
+            <span class="value">{{ status.betriebstag|fmt }}</span>
         </div>
         <div class="key-value">
             <span class="key">Firmware:</span>
-            <span class="value">{}</span>
+            <span class="value">{{ status.firmware|fmt }}</span>
         </div>
         <div class="key-value">
             <span class="key">Seriennummer:</span>
-            <span class="value">{}</span>
+            <span class="value">{{ status.seriennummer|fmt }}</span>
         </div>
     </div>
 </div>
