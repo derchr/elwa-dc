@@ -6,7 +6,7 @@ import logging
 import uvicorn
 
 from .device import DEFAULT_SERIAL_PORT
-from .server import create_app
+from .server import POLL_INTERVAL_SECS, create_app
 
 
 def main():
@@ -34,6 +34,13 @@ def main():
         help="serial device of the ELWA-DC (default: %(default)s)",
     )
     parser.add_argument(
+        "--poll-interval",
+        type=int,
+        default=POLL_INTERVAL_SECS,
+        metavar="SECS",
+        help="seconds between device polls that refresh the cache (default: %(default)s)",
+    )
+    parser.add_argument(
         "--dummy",
         action="store_true",
         help="run without real hardware (serve a canned sample status)",
@@ -45,7 +52,11 @@ def main():
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
 
-    app = create_app(serial_port=args.serial_port, dummy=args.dummy)
+    app = create_app(
+        serial_port=args.serial_port,
+        dummy=args.dummy,
+        poll_interval_secs=args.poll_interval,
+    )
     print(f"Open the Web Interface with this URL: http://localhost:{args.port}/")
     uvicorn.run(app, host=args.host, port=args.port)
 
