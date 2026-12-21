@@ -4,6 +4,10 @@ The `elwa-dc` daemon exposes a small JSON API that Home Assistant can consume
 with the built-in **RESTful** integration — no custom component or HACS
 install needed.
 
+> **Complete ready-to-use config:** [`examples/home-assistant.yaml`](../examples/home-assistant.yaml)
+> — package-ready, with all sensors, binary sensors and the optional start
+> button. The snippets below are illustrative.
+
 ## Prerequisites
 
 1. The daemon is running and reachable from your Home Assistant instance:

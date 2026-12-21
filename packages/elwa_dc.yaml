@@ -1,0 +1,177 @@
+# =============================================================================
+#  ELWA-DC  <->  Home Assistant   (REST API, provided as an HA package)
+# =============================================================================
+#
+#  This file is a Home Assistant *package*. To use it:
+#    1. It must live in your HA config's  packages/  directory (it is already
+#       named  elwa_dc.yaml).
+#    2. Make sure configuration.yaml contains:
+#
+#           homeassistant:
+#             packages: !include_dir_named packages
+#
+#    3. Replace EVERY  ELWA_HOST  below with the host/IP of the machine running
+#       the elwa-dc daemon — e.g.  http://192.168.1.50:3000.  If HA and the
+#       daemon run on the same machine you can use  http://127.0.0.1:3000.
+#    4. Restart Home Assistant.
+#
+#  PREREQUISITE — the daemon must be reachable, e.g.:
+#      curl http://ELWA_HOST:3000/api/status        ->  returns JSON
+#
+#  NOTE: the API has no authentication — keep it on a trusted LAN, or bind the
+#  daemon with  --host 127.0.0.1  and put a reverse proxy in front for remote
+#  access.
+# =============================================================================
+
+
+# -----------------------------------------------------------------------------
+# Telemetry.  ONE fetch of /api/status per  scan_interval  feeds ALL entities
+# below (the RESTful integration supports nested  sensor:  and  binary_sensor:
+# lists under a single resource).  The daemon reads the physical device only
+# every  --poll-interval  seconds (default 60), so a  scan_interval  smaller
+# than that just re-reads the daemon's cache — it never hammers the serial
+# device.
+#
+# Every field of /api/status is available as  value_json.<feldname>.
+# firmware / seriennummer (strings) and zuletzt_aktualisiert (timestamp) are
+# not turned into sensors here; add them the same way if you want them.
+# -----------------------------------------------------------------------------
+rest:
+  - resource: http://ELWA_HOST:3000/api/status
+    scan_interval: 60
+
+    sensor:
+      # --- Wasser ---
+      - name: "ELWA Wassertemperatur"
+        unique_id: elwa_wassertemp
+        value_template: "{{ value_json.wassertemp }}"
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+      - name: "ELWA Wassertemperatur Min"
+        unique_id: elwa_wassertemp_min
+        value_template: "{{ value_json.wassertemp_min }}"
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+      - name: "ELWA Wassertemperatur Max"
+        unique_id: elwa_wassertemp_max
+        value_template: "{{ value_json.wassertemp_max }}"
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+      - name: "ELWA Solltemp Solar"
+        unique_id: elwa_solltemp_solar
+        value_template: "{{ value_json.solltemp_solar }}"
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+      - name: "ELWA Solltemp Netz"
+        unique_id: elwa_solltemp_netz
+        value_template: "{{ value_json.solltemp_netz }}"
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+      - name: "ELWA Gerätetemperatur"
+        unique_id: elwa_geraetetemp
+        value_template: "{{ value_json.geraetetemp }}"
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+
+      # --- Solar aktuell ---  (solarleistung is served in kW -> convert to W)
+      - name: "ELWA Solarleistung"
+        unique_id: elwa_solarleistung
+        value_template: "{{ (value_json.solarleistung * 1000) | round(1) }}"
+        unit_of_measurement: "W"
+        device_class: power
+        state_class: measurement
+      - name: "ELWA Solarstrom"
+        unique_id: elwa_solarstrom
+        value_template: "{{ value_json.solarstrom }}"
+        unit_of_measurement: "A"
+        device_class: current
+        state_class: measurement
+      - name: "ELWA Solarspannung"
+        unique_id: elwa_solarspannung
+        value_template: "{{ value_json.solarspannung }}"
+        unit_of_measurement: "V"
+        device_class: voltage
+        state_class: measurement
+
+      # --- Historie ---  (usable directly in the Energy dashboard)
+      - name: "ELWA Solarenergie heute"
+        unique_id: elwa_solarenergie_heute
+        value_template: "{{ value_json.solarenergie_heute }}"
+        unit_of_measurement: "kWh"
+        device_class: energy
+        state_class: total_increasing
+      - name: "ELWA Solarenergie gesamt"
+        unique_id: elwa_solarenergie_gesamt
+        value_template: "{{ value_json.solarenergie_gesamt }}"
+        unit_of_measurement: "kWh"
+        device_class: energy
+        state_class: total_increasing
+      - name: "ELWA Netzenergie heute"
+        unique_id: elwa_netzenergie_heute
+        value_template: "{{ value_json.netzenergie_heute }}"
+        unit_of_measurement: "kWh"
+        device_class: energy
+        state_class: total_increasing
+
+      # --- Zustand / Misc ---
+      - name: "ELWA Isolationsmessung"
+        unique_id: elwa_iso_messung
+        value_template: "{{ value_json.iso_messung }}"
+      - name: "ELWA Status"
+        unique_id: elwa_status
+        value_template: "{{ value_json.status }}"
+      - name: "ELWA Betriebstag"
+        unique_id: elwa_betriebstag
+        value_template: "{{ value_json.betriebstag }}"
+
+    binary_sensor:
+      - name: "ELWA DC Trenner"
+        unique_id: elwa_dc_trenner
+        value_template: "{{ 'on' if value_json.dc_trenner else 'off' }}"
+      - name: "ELWA DC Relais"
+        unique_id: elwa_dc_relais
+        value_template: "{{ 'on' if value_json.dc_relais else 'off' }}"
+      - name: "ELWA AC Relais"
+        unique_id: elwa_ac_relais
+        value_template: "{{ 'on' if value_json.ac_relais else 'off' }}"
+
+
+# -----------------------------------------------------------------------------
+# Start action.  Exposes  POST /api/start  as the service
+#  rest_command.elwa_dc_start  — callable from dashboards and automations.
+# -----------------------------------------------------------------------------
+rest_command:
+  elwa_dc_start:
+    url: "http://ELWA_HOST:3000/api/start"
+    method: post
+
+
+# -----------------------------------------------------------------------------
+# OPTIONAL — a pressable "Start" button (helper + the automation behind it).
+#
+# Skip this whole block if you'd rather use a plain dashboard *Button* card
+# whose tap action calls the service  rest_command.elwa_dc_start  directly —
+# that needs no helper and no automation.
+#
+# If you keep this block: after restarting HA, add the entity
+#  input_button.elwa_dc_start  to a dashboard to get a working button.
+# -----------------------------------------------------------------------------
+input_button:
+  elwa_dc_start:
+    name: "ELWA DC starten"
+
+automation:
+  - id: elwa_dc_start
+    alias: "ELWA DC starten"
+    triggers:
+      - trigger: button.pressed
+        target:
+          entity_id: input_button.elwa_dc_start
+    actions:
+      - action: rest_command.elwa_dc_start
